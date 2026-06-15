@@ -1,0 +1,1101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Transformation Momentum Simulator — SCM4200</title>
+
+  <!--
+    Transformation Momentum Simulator — SCM4200 Section 3
+    Single HTML file. All CSS and JS inline.
+    No external libraries, fonts, images, or APIs.
+
+    UX Design — three deliberately distinct interaction patterns:
+    1. Clickable option chips for stakeholder concern mapping
+    2. Pool → numbered-slot sequence builder for ordering steps
+    3. Selectable response tiles for scenario decisions
+
+    Coral (#C84B3C) primary palette — energetic, warm, distinct from all
+    previous course activity palettes (blue, green, teal, indigo, amber, violet).
+  -->
+
+  <style>
+    /* ============================================================
+       DESIGN TOKENS — Coral + warm neutral
+    ============================================================ */
+    :root {
+      --coral:    #C84B3C;
+      --coral-dk: #A33C2E;
+      --coral-lt: #FFF0EE;
+      --coral-bd: #F4C4BE;
+
+      --navy:     #1E2D4A;
+
+      --bg:       #F8F7F5;
+      --surface:  #FFFFFF;
+      --border:   #E5E2DC;
+      --border2:  #F0EDE8;
+
+      --text:     #1C1917;
+      --text2:    #57534E;
+      --text3:    #A8A29E;
+
+      --ok:       #14532D;
+      --ok-bg:    #F0FDF4;
+      --ok-bdr:   #86EFAC;
+
+      --warn:     #78350F;
+      --warn-bg:  #FFFBEB;
+      --warn-bdr: #FDE68A;
+
+      --err:      #7F1D1D;
+      --err-bg:   #FFF1F2;
+      --err-bdr:  #FCA5A5;
+
+      --r:    10px;
+      --r-sm: 6px;
+      --sh:   0 1px 3px rgba(0,0,0,.06), 0 4px 12px rgba(0,0,0,.04);
+      --sh-md:0 2px 8px rgba(0,0,0,.08), 0 8px 24px rgba(0,0,0,.06);
+    }
+
+    /* ---- RESET ---- */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 15px;
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    /* ============================================================
+       TOP BAR — coral left accent strip (different from previous designs)
+    ============================================================ */
+    .top-bar {
+      background: var(--surface);
+      border-left: 5px solid var(--coral);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 22px;
+    }
+    .tb-inner {
+      max-width: 1000px; margin: 0 auto;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .tb-uni    { font-size: 10px; color: var(--text3); letter-spacing: .07em; text-transform: uppercase; }
+    .tb-course { font-size: 12px; font-weight: 700; color: var(--text2); }
+    .tb-tag    {
+      font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: .09em;
+      color: var(--surface); background: var(--coral); padding: 3px 11px; border-radius: 20px;
+    }
+
+    /* ============================================================
+       PAGE SHELL
+    ============================================================ */
+    .page { max-width: 1000px; margin: 0 auto; padding: 26px 18px 60px; }
+
+    /* ============================================================
+       ACTIVITY HEADER
+    ============================================================ */
+    .act-header { margin-bottom: 20px; }
+    .act-section { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; color: var(--coral); margin-bottom: 5px; }
+    .act-title   { font-size: 26px; font-weight: 800; color: var(--text); margin-bottom: 6px; }
+    .act-desc    { font-size: 14px; color: var(--text2); max-width: 700px; line-height: 1.65; }
+
+    /* ============================================================
+       SCENARIO BANNER
+    ============================================================ */
+    .scenario-banner {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 4px solid var(--navy);
+      border-radius: var(--r);
+      padding: 18px 22px;
+      margin-bottom: 24px;
+      box-shadow: var(--sh);
+    }
+    .sb-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; color: var(--navy); margin-bottom: 6px; }
+    .sb-text  { font-size: 13px; color: var(--text2); line-height: 1.7; }
+    .sb-challenges {
+      display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px;
+    }
+    .sb-chip {
+      font-size: 11px; color: var(--text2); background: var(--bg);
+      border: 1px solid var(--border); border-radius: 20px;
+      padding: 3px 11px; display: flex; align-items: center; gap: 5px;
+    }
+    .sb-chip::before { content: '!'; font-weight: 800; color: var(--coral); }
+
+    /* ============================================================
+       STEP SECTIONS
+    ============================================================ */
+    .step-section {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--r); margin-bottom: 18px; overflow: hidden;
+      box-shadow: var(--sh);
+    }
+    .step-header {
+      display: flex; align-items: center; gap: 14px;
+      padding: 15px 22px 13px; border-bottom: 1px solid var(--border2);
+      background: var(--bg);
+    }
+    .step-num {
+      width: 32px; height: 32px; border-radius: 50%;
+      background: var(--coral); color: #FFF;
+      font-size: 14px; font-weight: 800;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .step-meta {}
+    .step-title { font-size: 15px; font-weight: 800; color: var(--text); }
+    .step-hint  { font-size: 12px; color: var(--text3); margin-top: 1px; }
+    .step-body  { padding: 20px 22px; }
+
+    /* ============================================================
+       STEP 1 — STAKEHOLDER CONCERN MAPPING
+       UX: Click-chip selection — distinct from all previous dropdown approaches
+    ============================================================ */
+
+    /* 2×2 grid of stakeholder profile cards */
+    .stakeholder-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 14px;
+    }
+    .stakeholder-card {
+      border: 2px solid var(--border);
+      border-radius: var(--r-sm); padding: 14px 16px;
+      transition: border-color .2s;
+    }
+    .stakeholder-card.sk-answered { border-color: var(--coral-bd); }
+    .sk-top {
+      display: flex; align-items: center; gap: 10px; margin-bottom: 10px;
+    }
+    .sk-icon { font-size: 22px; flex-shrink: 0; }
+    .sk-name { font-size: 13px; font-weight: 800; color: var(--text); }
+    .sk-desc { font-size: 11px; color: var(--text3); margin-top: 1px; }
+
+    /* Clickable option chips — new UX pattern */
+    .sk-options { display: flex; flex-direction: column; gap: 6px; }
+    .sk-chip {
+      padding: 8px 12px; border-radius: var(--r-sm);
+      border: 1.5px solid var(--border); background: var(--bg);
+      font-size: 12px; font-weight: 500; color: var(--text2);
+      cursor: pointer; text-align: left; font-family: inherit;
+      transition: border-color .14s, background .14s, color .14s;
+      line-height: 1.4;
+    }
+    .sk-chip:hover { border-color: var(--coral-bd); background: var(--coral-lt); color: var(--text); }
+    .sk-chip.sk-selected {
+      border-color: var(--coral); background: var(--coral);
+      color: #FFF; font-weight: 700;
+    }
+
+    /* ============================================================
+       STEP 2 — SEQUENCE BUILDER
+       UX: Pool tiles + numbered slots (click-to-fill, click-slot-to-remove)
+    ============================================================ */
+    .seq-instructions {
+      font-size: 13px; color: var(--text2); margin-bottom: 16px;
+      padding: 10px 13px; background: var(--bg); border-radius: var(--r-sm);
+      border: 1px solid var(--border); display: flex; gap: 8px; align-items: flex-start;
+    }
+    .seq-instr-icon { flex-shrink: 0; font-size: 15px; margin-top: 1px; }
+
+    .seq-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+
+    /* LEFT: Numbered slots showing the built sequence */
+    .seq-slots-label, .seq-pool-label {
+      font-size: 10px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: .1em; color: var(--text3); margin-bottom: 10px;
+    }
+    .seq-slots { display: flex; flex-direction: column; gap: 8px; }
+    .seq-slot {
+      display: flex; align-items: center; gap: 10px;
+      padding: 11px 14px; border: 1.5px dashed var(--border);
+      border-radius: var(--r-sm); min-height: 48px;
+      transition: border-color .2s, background .2s;
+    }
+    .seq-slot.slot-filled {
+      border-style: solid; border-color: var(--coral-bd); background: var(--coral-lt);
+    }
+    .seq-slot-num {
+      width: 26px; height: 26px; border-radius: 50%;
+      background: var(--border2); color: var(--text3);
+      font-size: 11px; font-weight: 800;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+      transition: background .2s, color .2s;
+    }
+    .seq-slot.slot-filled .seq-slot-num { background: var(--coral); color: #FFF; }
+    .seq-slot-text {
+      flex: 1; font-size: 13px; font-weight: 600; color: var(--text);
+      font-style: normal;
+    }
+    .seq-slot.slot-empty .seq-slot-text { color: var(--text3); font-style: italic; font-weight: 400; }
+    .seq-slot-remove {
+      width: 22px; height: 22px; border-radius: 50%;
+      border: none; background: var(--border); color: var(--text3);
+      font-size: 13px; cursor: pointer; display: none;
+      align-items: center; justify-content: center; flex-shrink: 0;
+      transition: background .14s, color .14s;
+    }
+    .seq-slot.slot-filled .seq-slot-remove { display: flex; }
+    .seq-slot-remove:hover { background: var(--coral); color: #FFF; }
+
+    /* RIGHT: Action tile pool */
+    .seq-pool { display: flex; flex-direction: column; gap: 8px; }
+    .seq-tile {
+      padding: 12px 16px; border: 2px solid var(--border);
+      border-radius: var(--r-sm); background: var(--surface);
+      font-size: 13px; font-weight: 600; color: var(--text);
+      cursor: pointer; box-shadow: var(--sh);
+      transition: border-color .14s, background .14s, opacity .2s, transform .1s;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .seq-tile:hover:not(.tile-placed) {
+      border-color: var(--coral); background: var(--coral-lt);
+      transform: translateX(-3px);
+    }
+    .seq-tile.tile-placed {
+      opacity: .35; cursor: default;
+      transform: none; border-style: dashed;
+    }
+    .seq-tile-icon { font-size: 16px; flex-shrink: 0; }
+
+    /* ============================================================
+       STEP 3 — SCENARIO RESPONSE CARDS
+       UX: Three "situation alert" cards, each with selectable response tiles
+    ============================================================ */
+    .scenario-list { display: flex; flex-direction: column; gap: 16px; }
+    .scenario-card {
+      border: 1px solid var(--border); border-radius: var(--r);
+      overflow: hidden; box-shadow: var(--sh);
+    }
+    .sc-situation {
+      display: flex; align-items: flex-start; gap: 12px;
+      padding: 14px 18px; background: var(--bg); border-bottom: 1px solid var(--border2);
+    }
+    .sc-alert { font-size: 18px; flex-shrink: 0; margin-top: 2px; }
+    .sc-letter {
+      font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em;
+      color: var(--coral); margin-bottom: 3px;
+    }
+    .sc-text { font-size: 13px; font-weight: 600; color: var(--text); line-height: 1.5; }
+    /* Response options */
+    .sc-options { padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+    .sc-opt {
+      padding: 10px 14px; border: 1.5px solid var(--border);
+      border-radius: var(--r-sm); background: var(--surface);
+      font-size: 13px; color: var(--text2); cursor: pointer;
+      text-align: left; font-family: inherit;
+      transition: border-color .14s, background .14s, color .14s;
+      display: flex; align-items: flex-start; gap: 10px;
+    }
+    .sc-opt:hover { border-color: var(--coral-bd); background: var(--coral-lt); color: var(--text); }
+    .sc-opt.opt-selected {
+      border-color: var(--coral); background: var(--coral); color: #FFF; font-weight: 700;
+    }
+    .sc-opt-bullet {
+      width: 18px; height: 18px; border-radius: 50%;
+      border: 2px solid currentColor; flex-shrink: 0; margin-top: 2px;
+      display: flex; align-items: center; justify-content: center; font-size: 9px;
+    }
+    .sc-opt.opt-selected .sc-opt-bullet::after { content: '✓'; font-weight: 900; }
+
+    /* ============================================================
+       BUTTONS
+    ============================================================ */
+    .button-row { display: flex; gap: 12px; margin: 22px 0; flex-wrap: wrap; }
+    .btn-check {
+      background: var(--coral); color: #FFF;
+      border: none; border-radius: var(--r-sm);
+      padding: 13px 30px; font-size: 14px; font-weight: 700;
+      cursor: pointer; font-family: inherit; letter-spacing: .02em;
+      box-shadow: 0 2px 8px rgba(200,75,60,.35);
+      transition: background .18s, transform .12s;
+    }
+    .btn-check:hover  { background: var(--coral-dk); transform: translateY(-1px); }
+    .btn-check:active { transform: translateY(0); }
+    .btn-reset {
+      background: var(--surface); color: var(--text2);
+      border: 1.5px solid var(--border); border-radius: var(--r-sm);
+      padding: 12px 24px; font-size: 14px; font-weight: 600;
+      cursor: pointer; font-family: inherit;
+      transition: border-color .18s, color .18s;
+    }
+    .btn-reset:hover { border-color: var(--text2); color: var(--text); }
+
+    /* ============================================================
+       FEEDBACK
+    ============================================================ */
+    .feedback-wrap {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--r); overflow: hidden; box-shadow: var(--sh-md);
+    }
+    .fb-score-row {
+      display: flex; align-items: center; gap: 16px;
+      padding: 18px 24px; border-bottom: 1px solid var(--border2);
+    }
+    .fb-score-ring {
+      width: 72px; height: 72px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; font-size: 22px; font-weight: 800; color: #FFF;
+    }
+    .fb-score-info {}
+    .fb-score-label { font-size: 11px; color: var(--text3); font-weight: 600; text-transform: uppercase; letter-spacing: .07em; margin-bottom: 2px; }
+    .fb-score-num   { font-size: 24px; font-weight: 800; color: var(--text); line-height: 1; }
+    .fb-score-sub   { font-size: 12px; color: var(--text3); margin-top: 2px; }
+    .fb-overall-msg { flex: 1; font-size: 14px; font-weight: 600; color: var(--text2); line-height: 1.6; }
+
+    .fb-details { padding: 16px 24px; }
+    .fb-section-label {
+      font-size: 10px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: .1em; color: var(--text3); margin-bottom: 10px;
+    }
+    .fb-item {
+      display: flex; align-items: flex-start; gap: 10px;
+      padding: 10px 0; border-bottom: 1px solid var(--border2);
+      font-size: 13px;
+    }
+    .fb-item:last-child { border-bottom: none; }
+    .fb-icon { font-size: 15px; flex-shrink: 0; margin-top: 2px; }
+    .fb-text { color: var(--text2); line-height: 1.55; }
+    .fb-text strong { color: var(--text); }
+
+    /* Status rings */
+    .ring-good { background: var(--ok);   }
+    .ring-warn { background: var(--warn); }
+    .ring-poor { background: var(--err);  }
+
+    /* ============================================================
+       CLOSING NOTE
+    ============================================================ */
+    .closing-note {
+      font-size: 12px; color: var(--text3); font-style: italic;
+      text-align: center; padding: 14px 0 4px;
+      border-top: 1px solid var(--border2); margin-top: 18px;
+    }
+
+    /* ============================================================
+       RESPONSIVE
+    ============================================================ */
+    @media (max-width: 680px) {
+      .stakeholder-grid { grid-template-columns: 1fr; }
+      .seq-layout        { grid-template-columns: 1fr; }
+      .seq-pool          { order: -1; }
+      .tb-tag            { display: none; }
+    }
+    @media (max-width: 420px) {
+      .act-title { font-size: 20px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ============================================================
+       TOP BAR
+  ============================================================ -->
+  <header class="top-bar">
+    <div class="tb-inner">
+      <div>
+        <div class="tb-uni">Nexford University &nbsp;·&nbsp; SCM4200</div>
+        <div class="tb-course">Digital Supply Chain &amp; Automation Strategy &nbsp;·&nbsp; Module 6</div>
+      </div>
+      <span class="tb-tag">Section 3: Transformation Execution</span>
+    </div>
+  </header>
+
+  <div class="page">
+
+    <!-- Activity header -->
+    <div class="act-header">
+      <div class="act-section">Interactive Simulation</div>
+      <h1 class="act-title">Transformation Momentum Simulator</h1>
+      <p class="act-desc">
+        Act as a transformation lead for a fictional retailer. You will identify adoption
+        barriers for each stakeholder group, sequence the five change momentum actions, and
+        choose the right response for three live execution situations.
+      </p>
+    </div>
+
+    <!-- Scenario banner -->
+    <div class="scenario-banner">
+      <div class="sb-label">Context</div>
+      <p class="sb-text">
+        A retailer has approved a digital roadmap including real-time dashboards, data integration,
+        AI-driven demand forecasting, and automated inventory optimization. Implementation is
+        underway, but adoption is uneven and concerns are surfacing across the organisation.
+      </p>
+      <div class="sb-challenges">
+        <div class="sb-chip">Planners still using spreadsheets</div>
+        <div class="sb-chip">Managers worried about process changes</div>
+        <div class="sb-chip">Executives asking for evidence of value</div>
+      </div>
+    </div>
+
+
+    <!-- ============================================================
+         STEP 1 — STAKEHOLDER CONCERN MAPPING
+    ============================================================ -->
+    <div class="step-section">
+      <div class="step-header">
+        <div class="step-num" aria-hidden="true">1</div>
+        <div class="step-meta">
+          <div class="step-title">Identify Adoption Barriers</div>
+          <div class="step-hint">Click the primary concern for each stakeholder group</div>
+        </div>
+      </div>
+      <div class="step-body">
+
+        <div class="stakeholder-grid" role="group" aria-label="Stakeholder concern selection">
+
+          <!-- Executive Leadership -->
+          <div class="stakeholder-card" id="sk-exec">
+            <div class="sk-top">
+              <span class="sk-icon" aria-hidden="true">&#127970;</span>
+              <div>
+                <div class="sk-name">Executive Leadership</div>
+                <div class="sk-desc">Senior leaders sponsoring the roadmap</div>
+              </div>
+            </div>
+            <div class="sk-options" role="radiogroup" aria-label="Select primary concern for Executive Leadership">
+              <button class="sk-chip" data-group="exec" data-val="business" onclick="selectConcern('exec','business',this)">
+                Business value and strategic outcomes
+              </button>
+              <button class="sk-chip" data-group="exec" data-val="process" onclick="selectConcern('exec','process',this)">
+                Process changes and operational performance
+              </button>
+              <button class="sk-chip" data-group="exec" data-val="daily" onclick="selectConcern('exec','daily',this)">
+                Daily responsibilities and workload impact
+              </button>
+              <button class="sk-chip" data-group="exec" data-val="system" onclick="selectConcern('exec','system',this)">
+                System integration and implementation requirements
+              </button>
+            </div>
+          </div>
+
+          <!-- Supply Chain Managers -->
+          <div class="stakeholder-card" id="sk-mgr">
+            <div class="sk-top">
+              <span class="sk-icon" aria-hidden="true">&#9881;</span>
+              <div>
+                <div class="sk-name">Supply Chain Managers</div>
+                <div class="sk-desc">Mid-level leads overseeing operations</div>
+              </div>
+            </div>
+            <div class="sk-options" role="radiogroup" aria-label="Select primary concern for Supply Chain Managers">
+              <button class="sk-chip" data-group="mgr" data-val="business" onclick="selectConcern('mgr','business',this)">
+                Business value and strategic outcomes
+              </button>
+              <button class="sk-chip" data-group="mgr" data-val="process" onclick="selectConcern('mgr','process',this)">
+                Process changes and operational performance
+              </button>
+              <button class="sk-chip" data-group="mgr" data-val="daily" onclick="selectConcern('mgr','daily',this)">
+                Daily responsibilities and workload impact
+              </button>
+              <button class="sk-chip" data-group="mgr" data-val="system" onclick="selectConcern('mgr','system',this)">
+                System integration and implementation requirements
+              </button>
+            </div>
+          </div>
+
+          <!-- Functional Teams -->
+          <div class="stakeholder-card" id="sk-teams">
+            <div class="sk-top">
+              <span class="sk-icon" aria-hidden="true">&#128101;</span>
+              <div>
+                <div class="sk-name">Functional Teams</div>
+                <div class="sk-desc">Planners, buyers, and warehouse staff</div>
+              </div>
+            </div>
+            <div class="sk-options" role="radiogroup" aria-label="Select primary concern for Functional Teams">
+              <button class="sk-chip" data-group="teams" data-val="business" onclick="selectConcern('teams','business',this)">
+                Business value and strategic outcomes
+              </button>
+              <button class="sk-chip" data-group="teams" data-val="process" onclick="selectConcern('teams','process',this)">
+                Process changes and operational performance
+              </button>
+              <button class="sk-chip" data-group="teams" data-val="daily" onclick="selectConcern('teams','daily',this)">
+                Daily responsibilities and workload impact
+              </button>
+              <button class="sk-chip" data-group="teams" data-val="system" onclick="selectConcern('teams','system',this)">
+                System integration and implementation requirements
+              </button>
+            </div>
+          </div>
+
+          <!-- Technology Teams -->
+          <div class="stakeholder-card" id="sk-tech">
+            <div class="sk-top">
+              <span class="sk-icon" aria-hidden="true">&#128187;</span>
+              <div>
+                <div class="sk-name">Technology Teams</div>
+                <div class="sk-desc">IT and systems implementation staff</div>
+              </div>
+            </div>
+            <div class="sk-options" role="radiogroup" aria-label="Select primary concern for Technology Teams">
+              <button class="sk-chip" data-group="tech" data-val="business" onclick="selectConcern('tech','business',this)">
+                Business value and strategic outcomes
+              </button>
+              <button class="sk-chip" data-group="tech" data-val="process" onclick="selectConcern('tech','process',this)">
+                Process changes and operational performance
+              </button>
+              <button class="sk-chip" data-group="tech" data-val="daily" onclick="selectConcern('tech','daily',this)">
+                Daily responsibilities and workload impact
+              </button>
+              <button class="sk-chip" data-group="tech" data-val="system" onclick="selectConcern('tech','system',this)">
+                System integration and implementation requirements
+              </button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+
+    <!-- ============================================================
+         STEP 2 — SEQUENCE BUILDER
+    ============================================================ -->
+    <div class="step-section">
+      <div class="step-header">
+        <div class="step-num" aria-hidden="true">2</div>
+        <div class="step-meta">
+          <div class="step-title">Build the Change Momentum Sequence</div>
+          <div class="step-hint">Click tiles on the right to add them to the numbered sequence — click a filled slot to remove it</div>
+        </div>
+      </div>
+      <div class="step-body">
+
+        <div class="seq-instructions">
+          <span class="seq-instr-icon" aria-hidden="true">&#128161;</span>
+          <span>
+            Click an action tile on the right to add it to the next available slot.
+            Each action should appear exactly once. Click a filled slot to remove that action.
+          </span>
+        </div>
+
+        <div class="seq-layout">
+
+          <!-- LEFT: Numbered sequence slots -->
+          <div>
+            <div class="seq-slots-label">Your Sequence</div>
+            <div class="seq-slots" id="seq-slots" role="list" aria-label="Sequence slots">
+              <div class="seq-slot slot-empty" data-slot="1" id="slot-1" role="listitem">
+                <div class="seq-slot-num">1</div>
+                <div class="seq-slot-text">Empty — click an action</div>
+                <button class="seq-slot-remove" onclick="removeFromSlot(1)" aria-label="Remove item from position 1">&#10005;</button>
+              </div>
+              <div class="seq-slot slot-empty" data-slot="2" id="slot-2" role="listitem">
+                <div class="seq-slot-num">2</div>
+                <div class="seq-slot-text">Empty — click an action</div>
+                <button class="seq-slot-remove" onclick="removeFromSlot(2)" aria-label="Remove item from position 2">&#10005;</button>
+              </div>
+              <div class="seq-slot slot-empty" data-slot="3" id="slot-3" role="listitem">
+                <div class="seq-slot-num">3</div>
+                <div class="seq-slot-text">Empty — click an action</div>
+                <button class="seq-slot-remove" onclick="removeFromSlot(3)" aria-label="Remove item from position 3">&#10005;</button>
+              </div>
+              <div class="seq-slot slot-empty" data-slot="4" id="slot-4" role="listitem">
+                <div class="seq-slot-num">4</div>
+                <div class="seq-slot-text">Empty — click an action</div>
+                <button class="seq-slot-remove" onclick="removeFromSlot(4)" aria-label="Remove item from position 4">&#10005;</button>
+              </div>
+              <div class="seq-slot slot-empty" data-slot="5" id="slot-5" role="listitem">
+                <div class="seq-slot-num">5</div>
+                <div class="seq-slot-text">Empty — click an action</div>
+                <button class="seq-slot-remove" onclick="removeFromSlot(5)" aria-label="Remove item from position 5">&#10005;</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- RIGHT: Action tile pool -->
+          <div>
+            <div class="seq-pool-label">Available Actions</div>
+            <div class="seq-pool" id="seq-pool" role="list" aria-label="Available actions to sequence">
+              <!-- Tiles injected by JS in shuffled order -->
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+
+    <!-- ============================================================
+         STEP 3 — SCENARIO RESPONSE
+    ============================================================ -->
+    <div class="step-section">
+      <div class="step-header">
+        <div class="step-num" aria-hidden="true">3</div>
+        <div class="step-meta">
+          <div class="step-title">Apply the Actions</div>
+          <div class="step-hint">For each execution situation, select the most appropriate response</div>
+        </div>
+      </div>
+      <div class="step-body">
+
+        <div class="scenario-list">
+
+          <!-- Scenario A -->
+          <div class="scenario-card">
+            <div class="sc-situation">
+              <span class="sc-alert" aria-hidden="true">&#9888;</span>
+              <div>
+                <div class="sc-letter">Situation A</div>
+                <div class="sc-text">Planners continue using spreadsheets instead of the new forecasting platform, even six weeks after go-live.</div>
+              </div>
+            </div>
+            <div class="sc-options" role="radiogroup" aria-label="Select response for Situation A">
+              <button class="sc-opt" data-scenario="a" data-val="reinforce" onclick="selectResponse('a','reinforce',this)">
+                <span class="sc-opt-bullet"></span>
+                Reinforce new behaviors through coaching, training, and recognition of those using the new platform
+              </button>
+              <button class="sc-opt" data-scenario="a" data-val="communicate" onclick="selectResponse('a','communicate',this)">
+                <span class="sc-opt-bullet"></span>
+                Communicate the purpose by hosting a company-wide briefing on the roadmap strategy
+              </button>
+              <button class="sc-opt" data-scenario="a" data-val="network" onclick="selectResponse('a','network',this)">
+                <span class="sc-opt-bullet"></span>
+                Build a support network by appointing additional project sponsors
+              </button>
+            </div>
+          </div>
+
+          <!-- Scenario B -->
+          <div class="scenario-card">
+            <div class="sc-situation">
+              <span class="sc-alert" aria-hidden="true">&#9888;</span>
+              <div>
+                <div class="sc-letter">Situation B</div>
+                <div class="sc-text">Employees across teams do not understand why the roadmap is important or how it connects to the company's direction.</div>
+              </div>
+            </div>
+            <div class="sc-options" role="radiogroup" aria-label="Select response for Situation B">
+              <button class="sc-opt" data-scenario="b" data-val="reinforce" onclick="selectResponse('b','reinforce',this)">
+                <span class="sc-opt-bullet"></span>
+                Reinforce new behaviors by updating the performance management system
+              </button>
+              <button class="sc-opt" data-scenario="b" data-val="communicate" onclick="selectResponse('b','communicate',this)">
+                <span class="sc-opt-bullet"></span>
+                Communicate the purpose by clearly connecting the roadmap to business goals and explaining what changes will look like for each team
+              </button>
+              <button class="sc-opt" data-scenario="b" data-val="wins" onclick="selectResponse('b','wins',this)">
+                <span class="sc-opt-bullet"></span>
+                Deliver early wins by fast-tracking the most complex initiatives first
+              </button>
+            </div>
+          </div>
+
+          <!-- Scenario C -->
+          <div class="scenario-card">
+            <div class="sc-situation">
+              <span class="sc-alert" aria-hidden="true">&#9888;</span>
+              <div>
+                <div class="sc-letter">Situation C</div>
+                <div class="sc-text">Executives are losing interest in the transformation because they cannot see visible results or clear progress.</div>
+              </div>
+            </div>
+            <div class="sc-options" role="radiogroup" aria-label="Select response for Situation C">
+              <button class="sc-opt" data-scenario="c" data-val="network" onclick="selectResponse('c','network',this)">
+                <span class="sc-opt-bullet"></span>
+                Build a support network among functional team leaders to increase grassroots momentum
+              </button>
+              <button class="sc-opt" data-scenario="c" data-val="reinforce" onclick="selectResponse('c','reinforce',this)">
+                <span class="sc-opt-bullet"></span>
+                Reinforce new behaviors by updating job descriptions across the supply chain
+              </button>
+              <button class="sc-opt" data-scenario="c" data-val="wins-progress" onclick="selectResponse('c','wins-progress',this)">
+                <span class="sc-opt-bullet"></span>
+                Deliver early wins and share progress regularly to demonstrate that the roadmap is creating tangible value
+              </button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+
+    <!-- ============================================================
+         ACTION BUTTONS
+    ============================================================ -->
+    <div class="button-row">
+      <button class="btn-check" onclick="checkDecisions()" aria-label="Check all my decisions">
+        Check My Decisions
+      </button>
+      <button class="btn-reset" onclick="resetActivity()" aria-label="Reset the activity">
+        &#8635; Reset Activity
+      </button>
+    </div>
+
+
+    <!-- ============================================================
+         FEEDBACK (hidden initially)
+    ============================================================ -->
+    <div id="feedback-wrap" style="display:none;" role="region" aria-label="Feedback" aria-live="polite">
+      <div class="feedback-wrap" id="feedback-card">
+        <!-- Injected by JS -->
+      </div>
+    </div>
+
+    <!-- Closing note -->
+    <p class="closing-note">
+      This activity helps you practice supporting roadmap execution through stakeholder adoption,
+      change momentum, and practical transformation actions.
+    </p>
+
+  </div><!-- /page -->
+
+
+  <script>
+    /* All logic — uses var, no arrow functions, no template literals */
+
+    /* ============================================================
+       DATA
+    ============================================================ */
+
+    /* Step 1: correct concern per stakeholder */
+    var CORRECT_CONCERN = {
+      exec:  'business',
+      mgr:   'process',
+      teams: 'daily',
+      tech:  'system'
+    };
+
+    /* Step 2: correct sequence (in order 1-5) */
+    var CORRECT_SEQUENCE = [
+      'communicate',  /* 1 */
+      'network',      /* 2 */
+      'wins',         /* 3 */
+      'progress',     /* 4 */
+      'reinforce'     /* 5 */
+    ];
+
+    var ACTION_DATA = [
+      { id: 'communicate', icon: '&#128172;', label: 'Communicate the purpose' },
+      { id: 'network',     icon: '&#128101;', label: 'Build a support network' },
+      { id: 'wins',        icon: '&#127942;', label: 'Deliver early wins' },
+      { id: 'progress',    icon: '&#128202;', label: 'Share progress regularly' },
+      { id: 'reinforce',   icon: '&#127919;', label: 'Reinforce new behaviors' }
+    ];
+
+    /* Step 3: correct responses */
+    var CORRECT_RESPONSE = {
+      a: 'reinforce',
+      b: 'communicate',
+      c: 'wins-progress'
+    };
+
+    /* ============================================================
+       STATE
+    ============================================================ */
+    var concernSelections = { exec: null, mgr: null, teams: null, tech: null };
+    var slotContents      = [null, null, null, null, null]; /* positions 0-4 = slots 1-5 */
+    var responseSelections = { a: null, b: null, c: null };
+
+    /* ============================================================
+       STEP 1 — CONCERN SELECTION
+    ============================================================ */
+    function selectConcern(group, val, btn) {
+      /* Deselect all chips in this group */
+      var chips = document.querySelectorAll('.sk-chip[data-group="' + group + '"]');
+      for (var i = 0; i < chips.length; i++) {
+        chips[i].classList.remove('sk-selected');
+        chips[i].setAttribute('aria-checked', 'false');
+      }
+      /* Select clicked chip */
+      btn.classList.add('sk-selected');
+      btn.setAttribute('aria-checked', 'true');
+      concernSelections[group] = val;
+      /* Mark card as answered */
+      var card = document.getElementById('sk-' + group);
+      if (card) card.classList.add('sk-answered');
+    }
+
+    /* ============================================================
+       STEP 2 — SEQUENCE BUILDER
+    ============================================================ */
+
+    /* Render shuffled action tiles into pool */
+    function renderActionPool() {
+      var pool = document.getElementById('seq-pool');
+      if (!pool) return;
+      pool.innerHTML = '';
+
+      /* Shuffle: use a fixed but seemingly random order */
+      var shuffled = [
+        ACTION_DATA[4], /* reinforce */
+        ACTION_DATA[1], /* network */
+        ACTION_DATA[3], /* progress */
+        ACTION_DATA[0], /* communicate */
+        ACTION_DATA[2]  /* wins */
+      ];
+
+      for (var i = 0; i < shuffled.length; i++) {
+        (function(action) {
+          var tile = document.createElement('div');
+          tile.className = 'seq-tile';
+          tile.id = 'tile-' + action.id;
+          tile.setAttribute('role', 'listitem');
+          tile.setAttribute('aria-label', action.label + ' — click to add to sequence');
+          tile.innerHTML =
+            '<span class="seq-tile-icon" aria-hidden="true">' + action.icon + '</span>' +
+            '<span>' + action.label + '</span>';
+          tile.onclick = function() { addToSequence(action.id); };
+          pool.appendChild(tile);
+        })(shuffled[i]);
+      }
+    }
+
+    /* Add action to next empty slot */
+    function addToSequence(actionId) {
+      /* Check not already in sequence */
+      for (var i = 0; i < 5; i++) {
+        if (slotContents[i] === actionId) return;
+      }
+      /* Find next empty slot */
+      for (var j = 0; j < 5; j++) {
+        if (slotContents[j] === null) {
+          slotContents[j] = actionId;
+          /* Mark tile as placed */
+          var tile = document.getElementById('tile-' + actionId);
+          if (tile) { tile.classList.add('tile-placed'); tile.onclick = null; }
+          updateSlotDisplay();
+          return;
+        }
+      }
+    }
+
+    /* Remove action from a slot */
+    function removeFromSlot(slotNum) {
+      var idx = slotNum - 1;
+      var actionId = slotContents[idx];
+      if (!actionId) return;
+      slotContents[idx] = null;
+      /* Restore tile to pool */
+      var tile = document.getElementById('tile-' + actionId);
+      if (tile) {
+        tile.classList.remove('tile-placed');
+        (function(id) {
+          tile.onclick = function() { addToSequence(id); };
+        })(actionId);
+      }
+      updateSlotDisplay();
+    }
+
+    /* Update the slot display */
+    function updateSlotDisplay() {
+      for (var i = 0; i < 5; i++) {
+        var slotEl = document.getElementById('slot-' + (i + 1));
+        if (!slotEl) continue;
+        var actionId = slotContents[i];
+        if (actionId) {
+          /* Find label */
+          var lbl = '';
+          for (var j = 0; j < ACTION_DATA.length; j++) {
+            if (ACTION_DATA[j].id === actionId) { lbl = ACTION_DATA[j].label; break; }
+          }
+          slotEl.classList.remove('slot-empty');
+          slotEl.classList.add('slot-filled');
+          var textEl = slotEl.querySelector('.seq-slot-text');
+          if (textEl) textEl.textContent = lbl;
+        } else {
+          slotEl.classList.remove('slot-filled');
+          slotEl.classList.add('slot-empty');
+          var textEl2 = slotEl.querySelector('.seq-slot-text');
+          if (textEl2) textEl2.textContent = 'Empty — click an action';
+        }
+      }
+    }
+
+    /* ============================================================
+       STEP 3 — SCENARIO RESPONSE
+    ============================================================ */
+    function selectResponse(scenario, val, btn) {
+      /* Deselect all options for this scenario */
+      var opts = document.querySelectorAll('.sc-opt[data-scenario="' + scenario + '"]');
+      for (var i = 0; i < opts.length; i++) {
+        opts[i].classList.remove('opt-selected');
+        opts[i].setAttribute('aria-pressed', 'false');
+      }
+      /* Select clicked option */
+      btn.classList.add('opt-selected');
+      btn.setAttribute('aria-pressed', 'true');
+      responseSelections[scenario] = val;
+    }
+
+    /* ============================================================
+       CHECK DECISIONS — Score and generate feedback
+    ============================================================ */
+    function checkDecisions() {
+      var score = 0;
+      var maxScore = 12;
+      var feedbackItems = [];
+
+      /* ---- STEP 1 SCORING (4 pts) ---- */
+      var groups = ['exec', 'mgr', 'teams', 'tech'];
+      var groupNames = {
+        exec:  'Executive Leadership',
+        mgr:   'Supply Chain Managers',
+        teams: 'Functional Teams',
+        tech:  'Technology Teams'
+      };
+      var correctLabels = {
+        business: 'Business value and strategic outcomes',
+        process:  'Process changes and operational performance',
+        daily:    'Daily responsibilities and workload impact',
+        system:   'System integration and implementation requirements'
+      };
+
+      var step1Wrong = [];
+      for (var i = 0; i < groups.length; i++) {
+        var g = groups[i];
+        if (concernSelections[g] === CORRECT_CONCERN[g]) {
+          score++;
+        } else if (concernSelections[g] !== null) {
+          step1Wrong.push(groupNames[g] + ' is primarily focused on ' + correctLabels[CORRECT_CONCERN[g]] + ', not ' + correctLabels[concernSelections[g]] + '. Different stakeholder groups view transformation through their own operational lens.');
+        } else {
+          step1Wrong.push('No concern was selected for ' + groupNames[g] + '. The correct focus is: ' + correctLabels[CORRECT_CONCERN[g]] + '.');
+        }
+      }
+      if (step1Wrong.length === 0) {
+        feedbackItems.push({ icon: '&#9989;', text: 'Stakeholder concerns correctly matched. Each group views transformation through their own lens: executives focus on value, managers on processes, teams on daily impact, and technology staff on system requirements.' });
+      } else {
+        for (var w = 0; w < step1Wrong.length; w++) {
+          feedbackItems.push({ icon: '&#10060;', text: step1Wrong[w] });
+        }
+        feedbackItems.push({ icon: '&#128161;', text: 'Different stakeholder groups view transformation from different perspectives. Identifying the right concern for each group helps you communicate and act more effectively.' });
+      }
+
+      /* ---- STEP 2 SCORING (5 pts) ---- */
+      var step2Score = 0;
+      var sequenceCorrect = true;
+      for (var s = 0; s < 5; s++) {
+        if (slotContents[s] === CORRECT_SEQUENCE[s]) {
+          step2Score++;
+        } else {
+          sequenceCorrect = false;
+        }
+      }
+      score += step2Score;
+      if (sequenceCorrect) {
+        feedbackItems.push({ icon: '&#9989;', text: 'Change momentum sequence correctly ordered. The framework begins with communicating purpose, then building support, delivering early wins, sharing progress, and reinforcing new behaviors.' });
+      } else {
+        feedbackItems.push({ icon: '&#10060;', text: 'The change momentum sequence was partially or incorrectly ordered. The correct sequence is: (1) Communicate the purpose, (2) Build a support network, (3) Deliver early wins, (4) Share progress regularly, (5) Reinforce new behaviors. This order reflects how momentum builds from awareness to action to sustained change.' });
+      }
+
+      /* ---- STEP 3 SCORING (3 pts) ---- */
+      /* Scenario A */
+      if (responseSelections.a === CORRECT_RESPONSE.a) {
+        score++;
+        feedbackItems.push({ icon: '&#9989;', text: 'Situation A: Correct. Reinforcing new behaviors through coaching, training, and recognition directly addresses the adoption gap when planners revert to old habits.' });
+      } else {
+        feedbackItems.push({ icon: '&#10060;', text: 'Situation A: When planners continue using spreadsheets after go-live, the most effective response is to reinforce new behaviors — through coaching, targeted training, and recognising those who do adopt the new platform. Purpose communication alone will not change daily habits.' });
+      }
+
+      /* Scenario B */
+      if (responseSelections.b === CORRECT_RESPONSE.b) {
+        score++;
+        feedbackItems.push({ icon: '&#9989;', text: 'Situation B: Correct. When employees do not understand why the roadmap matters, communicating the purpose — clearly connecting transformation goals to business outcomes — is the highest-priority action.' });
+      } else {
+        feedbackItems.push({ icon: '&#10060;', text: 'Situation B: When employees do not understand the why behind the roadmap, the most important action is to communicate the purpose by connecting transformation goals to business outcomes and explaining what changes will mean for each team.' });
+      }
+
+      /* Scenario C */
+      if (responseSelections.c === CORRECT_RESPONSE.c) {
+        score++;
+        feedbackItems.push({ icon: '&#9989;', text: 'Situation C: Correct. Delivering early wins and sharing progress regularly gives executives visible evidence that the roadmap is working — sustaining their interest and support.' });
+      } else {
+        feedbackItems.push({ icon: '&#10060;', text: 'Situation C: When executives are losing interest because they cannot see results, the most effective response is to deliver early wins and share progress regularly. Visible results rebuild executive confidence and demonstrate that the transformation is creating real business value.' });
+      }
+
+      /* ---- OVERALL MESSAGE ---- */
+      var pct = Math.round((score / maxScore) * 100);
+      var overallMsg, ringClass;
+      if (score >= 10) {
+        overallMsg = 'Strong performance. You correctly connected stakeholder concerns, change momentum actions, and execution decisions. This shows a solid understanding of how adoption and momentum drive transformation outcomes.';
+        ringClass  = 'ring-good';
+      } else if (score >= 6) {
+        overallMsg = 'Partial performance. You understand some execution concepts but should review how adoption barriers and change momentum actions connect. Each stakeholder group has a distinct perspective, and each momentum action serves a specific purpose in the sequence.';
+        ringClass  = 'ring-warn';
+      } else {
+        overallMsg = 'Review the section concepts. Technology roadmaps require strong execution support: clear communication, a network of support, visible early wins, regular progress sharing, and sustained reinforcement of new behaviors.';
+        ringClass  = 'ring-poor';
+      }
+
+      /* ---- RENDER FEEDBACK ---- */
+      var itemsHtml = '';
+      for (var fi = 0; fi < feedbackItems.length; fi++) {
+        itemsHtml +=
+          '<div class="fb-item">' +
+            '<span class="fb-icon">' + feedbackItems[fi].icon + '</span>' +
+            '<span class="fb-text">' + feedbackItems[fi].text + '</span>' +
+          '</div>';
+      }
+
+      document.getElementById('feedback-card').innerHTML =
+        '<div class="fb-score-row">' +
+          '<div class="fb-score-ring ' + ringClass + '">' + score + '</div>' +
+          '<div class="fb-score-info">' +
+            '<div class="fb-score-label">Total Score</div>' +
+            '<div class="fb-score-num">' + score + ' / 12</div>' +
+            '<div class="fb-score-sub">Stakeholder (4) &nbsp;+&nbsp; Sequence (5) &nbsp;+&nbsp; Scenarios (3)</div>' +
+          '</div>' +
+          '<div class="fb-overall-msg">' + overallMsg + '</div>' +
+        '</div>' +
+        '<div class="fb-details">' +
+          '<div class="fb-section-label">Detailed Feedback</div>' +
+          itemsHtml +
+        '</div>';
+
+      document.getElementById('feedback-wrap').style.display = 'block';
+      setTimeout(function() {
+        document.getElementById('feedback-wrap').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 80);
+    }
+
+    /* ============================================================
+       RESET ACTIVITY
+    ============================================================ */
+    function resetActivity() {
+      /* Reset state */
+      concernSelections = { exec: null, mgr: null, teams: null, tech: null };
+      slotContents      = [null, null, null, null, null];
+      responseSelections = { a: null, b: null, c: null };
+
+      /* Reset chip selections */
+      var chips = document.querySelectorAll('.sk-chip');
+      for (var i = 0; i < chips.length; i++) {
+        chips[i].classList.remove('sk-selected');
+      }
+      var cards = document.querySelectorAll('.stakeholder-card');
+      for (var c = 0; c < cards.length; c++) {
+        cards[c].classList.remove('sk-answered');
+      }
+
+      /* Reset sequence slots */
+      updateSlotDisplay();
+
+      /* Re-render action pool (clears placed states) */
+      renderActionPool();
+
+      /* Reset response selections */
+      var opts = document.querySelectorAll('.sc-opt');
+      for (var o = 0; o < opts.length; o++) {
+        opts[o].classList.remove('opt-selected');
+      }
+
+      /* Hide feedback */
+      document.getElementById('feedback-wrap').style.display = 'none';
+      document.getElementById('feedback-card').innerHTML = '';
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    /* ============================================================
+       START
+    ============================================================ */
+    renderActionPool();
+
+  </script>
+</body>
+</html>
